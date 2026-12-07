@@ -1,5 +1,123 @@
 # PsigenVision Interpolation Utilities
 
+---
+
+## Interpolate Helper Class
+
+### Overview
+The **`Interpolate`** static class provides methods for **frame-independent exponential decay smoothing**, suitable for use in real-time update loops. All methods are based on exponential decay rather than lerp, which makes them truly frame-rate independent — the result does not change based on how often the method is called per second.
+
+Two overloads exist for most methods: one accepting `float` values and one accepting `Vector3` values.
+
+> See: [Freya Holmer's presentation on lerping](https://youtu.be/LSNQuFEDOyQ)
+
+---
+
+### Methods
+
+#### `Decay(float)`
+```c#
+public static float Decay(float a, float b, float decay, float deltaTime)
+```
+
+- **Description**: Applies exponential decay interpolation from `a` toward `b` over the given time step. This is the preferred replacement for lerp smoothing in frame-rate independent contexts.
+- **Parameters**:
+    - `float a`: The starting value.
+    - `float b`: The target value approached by the decay.
+    - `float decay`: The decay rate. Useful values range from 1 (slow) to 25 (fast).
+    - `float deltaTime`: The elapsed time over which to apply the decay (typically `Time.deltaTime`).
+- **Returns**: `float` — the interpolated value after applying exponential decay.
+
+---
+
+#### `DecayOverDuration(float)`
+```c#
+public static float DecayOverDuration(float a, float b, float duration, float deltaTime, float epsilon = 0.01f)
+```
+
+- **Description**: Performs exponential decay smoothing using a desired **completion duration** instead of a direct decay rate. Internally solves for the decay constant such that the normalized remaining error equals `epsilon` after `duration` seconds have elapsed, then applies that decay over the current time step.
+- **Parameters**:
+    - `float a`: The starting value.
+    - `float b`: The target value approached by the decay.
+    - `float duration`: The time (in seconds) over which the value should reach the completion threshold. If less than or equal to zero, `b` is returned immediately.
+    - `float deltaTime`: The elapsed time for this step (typically `Time.deltaTime`).
+    - `float epsilon`: The normalized remaining distance expected after `duration` has elapsed. Defaults to `0.01f` (99% completion). Smaller values demand closer convergence within the duration.
+- **Returns**: `float` — the interpolated value after applying duration-based exponential decay.
+
+---
+
+#### `Decay(Vector3)`
+```c#
+public static Vector3 Decay(Vector3 a, Vector3 b, float decay, float deltaTime)
+```
+
+- **Description**: `Vector3` overload of `Decay`. Applies frame-rate independent exponential decay interpolation from one vector toward another over the given time step.
+- **Parameters**:
+    - `Vector3 a`: The initial vector value.
+    - `Vector3 b`: The target vector value to approach.
+    - `float decay`: The decay rate that determines how quickly the value moves toward the target.
+    - `float deltaTime`: The elapsed time used to advance the decay calculation.
+- **Returns**: `Vector3` — the resulting vector after applying exponential decay interpolation.
+
+---
+
+#### `DecayOverDuration(Vector3)`
+```c#
+public static Vector3 DecayOverDuration(Vector3 a, Vector3 b, float duration, float deltaTime, float epsilon = 0.01f)
+```
+
+- **Description**: `Vector3` overload of `DecayOverDuration`. Performs exponential decay smoothing toward a target vector using a desired completion duration instead of a direct decay rate.
+- **Parameters**:
+    - `Vector3 a`: The starting vector value.
+    - `Vector3 b`: The target vector value approached by the decay.
+    - `float duration`: The time (in seconds) over which the value should reach the completion threshold. If less than or equal to zero, `b` is returned immediately.
+    - `float deltaTime`: The elapsed time for this step (typically `Time.deltaTime`).
+    - `float epsilon`: The normalized remaining distance expected after `duration` has elapsed. Defaults to `0.01f` (99% completion).
+- **Returns**: `Vector3` — the resulting vector after applying duration-based exponential decay interpolation.
+
+---
+
+#### `IsComplete(float)`
+```c#
+public static bool IsComplete(float current, float target, float epsilon = 0.01f)
+```
+
+- **Description**: Returns `true` when `current` is approximately equal to `target` adjusted by `epsilon`, indicating the decay animation has effectively completed.
+- **Parameters**:
+    - `float current`: The current interpolated value.
+    - `float target`: The target value being approached.
+    - `float epsilon`: The normalized completion threshold. Defaults to `0.01f`.
+- **Returns**: `bool` — `true` if the value has reached the completion threshold.
+
+---
+
+### Usage Example
+The following demonstrates smoothly moving a transform's position toward a target using duration-based decay, then detecting when it has arrived:
+
+```c#
+void Update()
+{
+    transform.position = Interpolate.DecayOverDuration(
+        transform.position,
+        targetPosition,
+        duration: 2f,
+        deltaTime: Time.deltaTime
+    );
+
+    if (Interpolate.IsComplete(transform.position.x, targetPosition.x))
+    {
+        Debug.Log("Reached target.");
+    }
+}
+```
+
+### Notes
+- Prefer `Decay` or `DecayOverDuration` over `Vector3.Lerp(a, b, t * Time.deltaTime)` — naive lerp smoothing is frame-rate dependent and produces different results at different frame rates.
+- When the exact speed of convergence matters (e.g. a UI element that must settle within 0.5 seconds), use `DecayOverDuration` with an appropriate `epsilon`. For general "feels fast/slow" tuning, `Decay` with a hand-tweaked `decay` constant is simpler.
+- `IsComplete` uses `Mathf.Approximately` and may not behave intuitively for very small or very large values — consider a manual threshold check in precision-sensitive contexts.
+
+---
+
 ## **`Easing` Extensions Class**
 
 **CAUTION**: _This class is currently untested._

@@ -253,3 +253,13 @@ The following feature sets have been migrated to `com.psigenvision.utilities.cor
 - Added `EitherOr` method to all ValueOverride UDTs which returns either the override value or the default value based on a random condition.
 
 ---
+
+## [0.9.13] - 2026-12-07
+
+### Added
+- `Interpolate` static class with frame-independent exponential decay smoothing methods:
+  - `Decay(float/Vector3)` — applies exponential decay toward a target using a direct decay rate (1–25, slow to fast)
+  - `DecayOverDuration(float/Vector3)` — derives the decay rate from a desired completion duration and an `epsilon` convergence threshold (default 99%)
+  - `IsComplete(float)` — returns `true` when the current value has reached within `epsilon` of the target
+
+---
