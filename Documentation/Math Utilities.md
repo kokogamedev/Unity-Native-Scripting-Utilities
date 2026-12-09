@@ -136,64 +136,104 @@ Potential improvements and extensions for **`AngleHelper`** include:
 
 ---
 
-### 2. `AnimationCurveHelper`
+### 2. AnimationCurveUtility / RuntimeCurveUtility
 
 #### Overview
-The `AnimationCurveHelper` class provides static methods for working with Unity’s `AnimationCurve`. It supports tasks such as inverting curves and checking their linearity, which is helpful in smoothing animations, converting easing curves, and performance optimization.
+The `AnimationCurveHelper`and `AnimationCurveUtility` classes (the former for runtime, the latter for editor use) provide static methods for working with Unity’s `AnimationCurve`. It supports tasks such as inverting curves and checking their linearity, which is helpful in smoothing animations, converting easing curves, and performance optimization.
 
 #### Key Features
 - Generate approximate inverses for `AnimationCurve` objects.
 - Verify if an `AnimationCurve` is approximately linear for performance-sensitive workflows.
 
 #### Disclaimer
-Some of the methods in `AnimationCurveHelper` (e.g., `InvertCurve`) require rigorous testing in complex use cases. Ensure to test these methods in your specific scenarios before deploying them in production!
+Some of the methods in `AnimationCurveHelper`/`AnimationCurveUtility` (e.g., `InvertCurve`) require rigorous testing in complex use cases. Ensure to test these methods in your specific scenarios before deploying them in production!
 
 ---
 
-### `AnimationCurveHelper`
 
 #### Methods
 
-##### 1. `InvertCurve`
-```c#
+---
+
+##### 1. InvertCurve (Editor Version)
 public static AnimationCurve InvertCurve(AnimationCurve curve, int resolution = 256)
-```
 
-- **Description**:
-  Generates an approximate inverse of a specified `AnimationCurve`. The resulting curve maps the original curve's output values (`y-values`) back to their corresponding input values (`x-values`). This can be useful for reversing curve-space progress or converting eased values back to linear values.
+Description:
+Generates an approximate inverse of a specified AnimationCurve using UnityEditor’s AnimationUtility to enforce linear tangents. This version is intended only for use inside the Unity Editor, where tangent manipulation APIs are available.
 
-- **Parameters**:
-	- `AnimationCurve curve`: The original curve to invert. Must be monotonic (strictly increasing or decreasing) for meaningful results.
-	- `int resolution`: The number of samples used to approximate the inverse mapping. Higher resolution produces smoother results but increases memory and evaluation costs. Default is `256`.
+Parameters:
+- AnimationCurve curve: The original curve to invert. Should be monotonic (strictly increasing or decreasing) for meaningful results.
+- int resolution: Number of samples used to approximate the inverse mapping. Higher values produce smoother results but increase memory and evaluation cost. Default is 256.
 
-- **Returns**:
-	- `AnimationCurve`: A new curve such that `invertedCurve.Evaluate(curve.Evaluate(t)) ≈ t` for inputs `t` in `[0,1]`.
+Returns:
+- AnimationCurve: A new curve such that invertedCurve.Evaluate(curve.Evaluate(t)) ≈ t for inputs t in [0,1].
 
-- **Details**:
-	- If the curve is `null` or empty, an identity curve is returned: `(0,0) → (1,1)`.
-	- The method samples the input curve at `resolution` evenly spaced points in `[0,1]`, swaps their `(x,y)` coordinates, and uses them to construct the inverse curve.
-	- Linear tangents are applied to the inverse curve using Unity’s `AnimationUtility`.
+Details:
+- If the curve is null or empty, an identity curve (0,0 → 1,1) is returned.
+- The method samples the input curve at evenly spaced points in [0,1], swaps their (x,y) coordinates, and constructs the inverse curve.
+- Tangents are explicitly set to linear using AnimationUtility.SetKeyLeftTangentMode and SetKeyRightTangentMode.
+- This produces predictable, monotonic behavior when editing curves in the Inspector.
 
-- **Usage**:
-  ```c#
-  AnimationCurve easingCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
-  AnimationCurve inverseCurve = AnimationCurveHelper.InvertCurve(easingCurve);
+Usage:
+#if UNITY_EDITOR
+AnimationCurve easingCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+AnimationCurve inverseCurve = AnimationCurveUtility.InvertCurve(easingCurve);
+#endif
 
-  float easedValue = easingCurve.Evaluate(0.75f);  // Example: eased value
-  float linearT = inverseCurve.Evaluate(easedValue); // Approximate linear progress
-  Debug.Log($"Eased t: {easedValue}, Linear t: {linearT}");
-  ```
+Best Practices:
+- Use this version only in Editor tools, inspectors, or asset processors.
+- Ensure the input curve is monotonic before inversion.
 
-- **Best Practices**:
-	- Ensure the input curve is monotonic before inverting, as non-monotonic curves will produce ambiguous results.
-	- Use a `resolution` that balances performance and accuracy (e.g., `128–512` for most cases).
-
-- **Notes**:
-	- Tangent manipulation depends on UnityEditor’s `AnimationUtility` class, which may not work correctly in non-Editor environments (e.g., runtime builds).
+Notes:
+- This method depends on UnityEditor’s AnimationUtility and cannot be used in runtime builds.
 
 ---
 
-##### 2. `IsCurveApproximatelyLinear`
+##### 2. InvertCurve (Runtime Version)
+public static AnimationCurve InvertCurve(AnimationCurve curve, int resolution = 256)
+
+Description:
+A runtime-safe inverse curve generator that does not rely on UnityEditor APIs. Produces a functional inverse curve suitable for gameplay logic, animation syncing, and runtime evaluation.
+
+Parameters:
+- Same as the Editor version.
+
+Returns:
+- Same functional behavior: invertedCurve.Evaluate(curve.Evaluate(t)) ≈ t.
+
+Details:
+- Uses the same sampling and (x,y) swapping technique as the Editor version.
+- Tangents are not explicitly set; Unity automatically generates them at runtime.
+- Fully compatible with all Unity build targets and scripting backends.
+
+Usage:
+AnimationCurve inverseCurve = RuntimeCurveUtility.InvertCurve(animatedPropertyCurve);
+
+Best Practices:
+- Use this version inside gameplay code, runtime components, or build-safe libraries.
+- If you need precise tangent control, generate curves in the Editor and serialize them.
+
+Notes:
+- This version is automatically selected inside AnimatedPropertyData when running outside the Editor.
+
+---
+
+###### Why Two Versions Exist
+
+Unity’s AnimationUtility class is Editor-only. Any code referencing it will compile in the Editor but fail in runtime builds.
+
+To maintain full compatibility:
+
+- Editor version:
+  Provides clean tangent control and is used for inspectors, asset creation, and tooling.
+
+- Runtime version:
+  Build-safe and used by gameplay components such as DeriveSyncedAnimatedFloat.
+  Produces equivalent functional results without Editor dependencies.
+
+This split ensures that animation-curve-based normalization works consistently in both the Editor and runtime builds.
+
+##### 3. `IsCurveApproximatelyLinear`
 ```c#
 public static bool IsCurveApproximatelyLinear(AnimationCurve curve, float tolerance = 0.01f)
 ```

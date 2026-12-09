@@ -264,8 +264,24 @@ The following feature sets have been migrated to `com.psigenvision.utilities.cor
 
 ---
 
-## [0.9.14] - 2026-12-08
+
 
 ### Fixed: AnimationCurveHelper.InvertCurve uses Editor-Only Code (the AnimationUtility class) and must be wrapped in #if UNITY_EDITOR
+
+---
+## [0.9.15] - 2026-12-08
+
+### Fixed
+- Runtime build failures caused by AnimationCurve inversion relying on UnityEditor.AnimationUtility.
+- DeriveSyncedAnimatedFloat and AnimatedPropertyData now use a runtime-safe curve inverter.
+- Editor-only curve inversion moved to AnimationCurveUtility.
+
+### Added
+- RuntimeCurveUtility: provides build-safe inverse curve generation without tangent manipulation.
+- Documentation for Editor vs Runtime curve inversion behavior.
+
+### Changed
+- AnimatedPropertyData now conditionally selects the correct inversion method using UNITY_EDITOR.
+- AnimationCurveHelper replaced by AnimationCurveUtility (Editor) and RuntimeCurveUtility (Runtime).
 
 ---
