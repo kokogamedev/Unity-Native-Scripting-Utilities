@@ -263,3 +263,9 @@ The following feature sets have been migrated to `com.psigenvision.utilities.cor
   - `IsComplete(float)` — returns `true` when the current value has reached within `epsilon` of the target
 
 ---
+
+## [0.9.14] - 2026-12-08
+
+### Fixed: AnimationCurveHelper.InvertCurve uses Editor-Only Code (the AnimationUtility class) and must be wrapped in #if UNITY_EDITOR
+
+---

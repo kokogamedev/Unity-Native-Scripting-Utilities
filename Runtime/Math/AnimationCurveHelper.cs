@@ -3,13 +3,16 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
+#if UNITY_EDITOR
 using UnityEngine;
+#endif
 using UnityRandom = UnityEngine.Random;
 
 namespace PsigenVision.Utilities.Math
 {
     public static class AnimationCurveHelper
     {
+        #if UNITY_EDITOR
         /// <summary>
         /// Generates an approximate inverse of a given AnimationCurve. 
         /// The returned curve maps the original curve's y-values back to x-values,
@@ -56,6 +59,7 @@ namespace PsigenVision.Utilities.Math
 
             return inverse;
         }
+        #endif
 
         /// <summary>
         /// Checks whether an AnimationCurve is approximately linear from (0,0) to (1,1).
