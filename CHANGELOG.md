@@ -269,6 +269,7 @@ The following feature sets have been migrated to `com.psigenvision.utilities.cor
 ### Fixed: AnimationCurveHelper.InvertCurve uses Editor-Only Code (the AnimationUtility class) and must be wrapped in #if UNITY_EDITOR
 
 ---
+
 ## [0.9.15] - 2026-12-08
 
 ### Fixed
@@ -283,5 +284,29 @@ The following feature sets have been migrated to `com.psigenvision.utilities.cor
 ### Changed
 - AnimatedPropertyData now conditionally selects the correct inversion method using UNITY_EDITOR.
 - AnimationCurveHelper replaced by AnimationCurveUtility (Editor) and RuntimeCurveUtility (Runtime).
+- 
+---
+## [0.9.16] - 2026-12-22
 
+### Added
+
+#### Singleton Module
+- Introduced new **Singleton Module** (`PsigenVision.Utilities.Singleton` namespace) consolidating all singleton base classes under a single module:
+  - **`Singleton<T>`** — scene-local MonoBehaviour singleton. Lazily resolves via cache → `FindAnyObjectByType<T>` → auto-generated GameObject. Last `Awake` wins; no cross-scene persistence.
+  - **`PersistentSingleton<T>`** — first-instance-wins MonoBehaviour singleton with `DontDestroyOnLoad`. Subsequent duplicates self-destroy on `Awake`. Includes `AutoUnparentOnAwake` (default `true`) to detach from hierarchy before persistence.
+  - **`RegulatorSingleton<T>`** — newest-instance-wins MonoBehaviour singleton. Each instance records `InitializationTime` and destroys older duplicates on `Awake`. Auto-generated GameObjects use `HideFlags.HideAndDontSave`.
+  - `NativeSingleton<T>` moved here from the Programming Patterns module (no behavior change).
+- Added `TryGetInstance()` to `RegulatorSingleton<T>` for consistency with the other singleton classes.
+
+#### Command Pattern Module
+- Extracted **Command Pattern** from the Programming Patterns module into its own standalone module. No code changes — `CommandBaseSOs.cs` is unchanged; this is a structural/documentation reorganization.
+
+### Changed
+- Unified all singleton classes to the `PsigenVision.Utilities.Singleton` namespace (singular). Previously `Singleton<T>` and `PersistentSingleton<T>` used `PsigenVision.Utilities.Singletons` (plural).
+- Programming Patterns module dissolved in favor of explicit per-pattern modules (`Singleton Module`, `Command Pattern`). The former `Programming Patterns.md` now redirects to the new module docs.
+
+### Fixed
+- **`NativeSingleton<T>.Dispose()`**: `hasInstance` was not reset to `false` after dispose. `HasInstance` returned `true` and `Instance` returned `null` instead of recreating. Now correctly resets `hasInstance = false`.
+- **`PersistentSingleton<T>.Awake()`**: If `Instance` was accessed before `Awake` fired, `FindAnyObjectByType<T>` would assign the scene object to `instance`. When that object's own `Awake` then ran, the `instance != null` check caused it to destroy itself — the only valid instance. Guard condition updated to `instance == null || instance == this as T`.
+- **`NativeSingleton<T>.Instance`**: Removed inaccurate "Thread-safe" XML doc comment. The property is not synchronized and concurrent access requires external locking.
 ---

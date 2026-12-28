@@ -58,12 +58,9 @@ namespace PsigenVision.Utilities.Singleton
 
         /// Gets the singleton instance of the specified type, ensuring that only one instance exists.
         /// If the instance does not already exist, it is created and hooked into a global cleanup mechanism.
-        /// Thread-safe lazy initialization for retrieving or creating the instance of type <typeparamref name="T"/>.
-        /// Once the instance is initialized, it will persist for the application's lifetime,
-        /// or until explicitly disposed via the associated global cleanup mechanism.
-        /// Throws:
-        /// Throws no exceptions during normal usage. If an error occurs during instantiation of <typeparamref name="T"/>,
-        /// an exception originating from the type's constructor might propagate.
+        /// Not thread-safe — if <see cref="Instance"/> may be accessed concurrently from multiple threads,
+        /// external synchronization is required. Once initialized, the instance persists for the application's
+        /// lifetime or until explicitly disposed via <see cref="Dispose"/>.
         public static T Instance
         {
             get
@@ -88,8 +85,9 @@ namespace PsigenVision.Utilities.Singleton
         public static void Dispose()
         {
             LifecycleTracker.applicationQuitting -= Dispose;
-            (instance as IDisposable)?.Dispose(); // If your type is disposable
+            (instance as IDisposable)?.Dispose();
             instance = null;
+            hasInstance = false;
         }
     }
 }
